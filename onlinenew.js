@@ -102,6 +102,7 @@ class TelegramIncidentDetector {
     }
     this.timer = null;
     this.checkPromise = null;
+    this.historyVersion = 0;
     window.activeTgDetector = this;
   }
 
@@ -143,6 +144,8 @@ isRelevant(text, feed = {}) {
       start.setDate(1);
     } else if (period === 'year') {
       start.setMonth(0, 1);
+    } else if (period === 'fiveYears') {
+      start.setFullYear(start.getFullYear() - 5);
     }
     return publishedAt >= start;
   }
@@ -160,9 +163,7 @@ isRelevant(text, feed = {}) {
   // Пробует несколько независимых прокси, прежде чем переключиться на rss2json.
   async fetchRawXmlItems(feedUrl) {
     const proxies = [
-      u => 'https://workers.dev' + encodeURIComponent(u),
-      u => 'https://allorigins.win' + encodeURIComponent(u),
-      u => 'https://codetabs.com' + encodeURIComponent(u)
+      u => 'https://workers.dev' + encodeURIComponent(u)
     ];
 
 
@@ -216,6 +217,7 @@ isRelevant(text, feed = {}) {
   async fetchFromTelegramBot(period, limit) {
     if (!this.config.botToken) return { success: false, addedCount: 0 };
 
+    const historyVersion = this.historyVersion;
     let addedCount = 0;
     try {
       const apiBase = buildHost(['api', 'telegram', 'org'], ['bot' + this.config.botToken, 'getUpdates']);
@@ -223,9 +225,11 @@ isRelevant(text, feed = {}) {
       if (!res.ok) throw new Error('HTTP ' + res.status);
 
       const data = await res.json();
+      if (historyVersion !== this.historyVersion) return { success: true, addedCount };
       if (!data.ok || !Array.isArray(data.result)) return { success: false, addedCount: 0 };
 
       for (const update of data.result) {
+        if (historyVersion !== this.historyVersion) break;
         if (addedCount >= limit) break;
         const msg = update.channel_post || update.message;
         if (!msg) continue;
@@ -264,17 +268,20 @@ isRelevant(text, feed = {}) {
 
   // Источник 2: Официальные и региональные новостные ленты
   async fetchFromRssFeed(feed, period, limit) {
+    const historyVersion = this.historyVersion;
     let addedCount = 0;
     try {
       let items = await this.fetchRawXmlItems(feed.url);
       if (!items) {
         items = await this.fetchRss2JsonItems(feed.url);
       }
+      if (historyVersion !== this.historyVersion) return { success: true, addedCount };
 
       let skippedSeen = 0;
       let skippedDate = 0;
 
       for (const item of items) {
+        if (historyVersion !== this.historyVersion) break;
         if (addedCount >= limit) break;
         const postId = item.guid || item.link;
         if (!postId || this.seenPosts.has(postId)) {
@@ -327,14 +334,15 @@ isRelevant(text, feed = {}) {
   }
 
   resetHistory() {
+    this.historyVersion++;
     this.seenPosts.clear();
     localStorage.removeItem('sc_kzo_seen_tg_posts');
     console.log('[TG-Detector] История просмотренных новостей полностью очищена.');
   }
 
-  start() {
-    this.checkAll();
-    this.timer = setInterval(() => this.checkAll(), this.config.pollInterval);
+  start(periodProvider = () => 'today') {
+    this.checkAll(periodProvider());
+    this.timer = setInterval(() => this.checkAll(periodProvider()), this.config.pollInterval);
   }
 
   stop() {
@@ -344,6 +352,7 @@ isRelevant(text, feed = {}) {
   async checkAll(period = 'today', limit = 5) {
     if (this.checkPromise) return this.checkPromise;
     const safeLimit = Math.max(1, Math.min(50, Math.floor(Number(limit) || 5)));
+    const historyVersion = this.historyVersion;
     this.checkPromise = (async () => {
       let successfulChannels = 0;
       let addedCount = 0;
@@ -356,6 +365,7 @@ isRelevant(text, feed = {}) {
       }
 
       for (const feed of this.config.rssFeeds) {
+        if (historyVersion !== this.historyVersion) break;
         if (addedCount >= safeLimit) break;
         const result = await this.fetchFromRssFeed(feed, period, safeLimit - addedCount);
         if (result.success) successfulChannels++;
@@ -370,17 +380,6 @@ isRelevant(text, feed = {}) {
     }
   }
 }
-
-document.addEventListener('click', (e) => {
-  const btn = e.target.closest('button, a, [role="button"]');
-  if (btn && btn.textContent && btn.textContent.trim().toLowerCase().includes('удалить все')) {
-    if (window.activeTgDetector) {
-      window.activeTgDetector.resetHistory();
-    } else {
-      localStorage.removeItem('sc_kzo_seen_tg_posts');
-    }
-  }
-}, true);
 
 window.TelegramIncidentDetector = TelegramIncidentDetector;
 window.TG_DETECTOR_CONFIG = TG_DETECTOR_CONFIG;

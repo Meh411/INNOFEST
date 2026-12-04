@@ -266,6 +266,7 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
             <option value="week">Эта неделя</option>
             <option value="month">Этот месяц</option>
             <option value="year">Этот год</option>
+            <option value="fiveYears">Последние 5 лет</option>
           </select>
         </label>
         <button type="button" class="primary" id="btnNewsCheck">Проверить</button>
@@ -501,7 +502,7 @@ function updateModeBadge() {
 }
 
 function saveState() {
-  kvSet(STORAGE_KEY, tickets);
+  return kvSet(STORAGE_KEY, tickets);
 }
 
 function formatTime(t) {
@@ -690,7 +691,7 @@ let newsProcessedCount = 0;
 
 const newsPeriodSelect = $('#newsPeriod');
 const savedNewsPeriod = localStorage.getItem(NEWS_PERIOD_KEY);
-if (['today', 'week', 'month', 'year'].includes(savedNewsPeriod)) {
+if (['today', 'week', 'month', 'year', 'fiveYears'].includes(savedNewsPeriod)) {
   newsPeriodSelect.value = savedNewsPeriod;
 }
 
@@ -702,7 +703,8 @@ function renderNews() {
       today: 'Нет новостей за сегодня',
       week: 'Нет новостей за неделю',
       month: 'Нет новостей за месяц',
-      year: 'Нет новостей за год'
+      year: 'Нет новостей за год',
+      fiveYears: 'Нет новостей за последние 5 лет'
     };
     list.innerHTML = `<div class="empty">${emptyMessages[newsPeriodSelect.value] || 'Нет новостей'}</div>`;
     return;
@@ -721,6 +723,7 @@ function renderNews() {
 }
 
 const newsDetector = new window.TelegramIncidentDetector(window.TG_DETECTOR_CONFIG, async incident => {
+  const historyVersion = newsDetector.historyVersion;
   const newsItem = { ...incident, analysis: null };
   newsItems.unshift(newsItem);
   newsItems = newsItems.slice(0, 50);
@@ -731,6 +734,7 @@ const newsDetector = new window.TelegramIncidentDetector(window.TG_DETECTOR_CONF
   const time = new Date(incident.time);
   const ticketTime = Number.isNaN(time.getTime()) ? new Date().toISOString().slice(0, 16) : time.toISOString().slice(0, 16);
   const result = await analyzeWithAI(incident.district, ticketTime, incident.text);
+  if (historyVersion !== newsDetector.historyVersion) return;
   newsItem.analysis = result;
 
   if (!tickets.some(ticket => ticket.newsId === incident.id)) {
@@ -768,11 +772,16 @@ $('#newsList').addEventListener('click', e => {
 });
 
 // Удаление всех новостей
-$('#btnNewsClear').addEventListener('click', () => {
-  if (!newsItems.length) return;
+  $('#btnNewsClear').addEventListener('click', async () => {
+  const hasNewsData = newsItems.length || newsDetector.seenPosts.size || tickets.some(ticket => ticket.newsId);
+  if (!hasNewsData) return;
   if (!confirm('Удалить все новости из списка?')) return;
+  newsDetector.resetHistory();
   newsItems = [];
-  saveNews();
+  localStorage.removeItem(NEWS_STORAGE_KEY);
+  tickets = tickets.filter(ticket => !ticket.newsId);
+  await saveState();
+  render();
   renderNews();
   $('#newsStatus').textContent = 'Список очищен';
 });
@@ -1067,7 +1076,7 @@ $('#chatChips').addEventListener('click', e => {
   updateModeBadge();
   render();
   renderNews();
-  newsDetector.start();
+  newsDetector.start(() => newsPeriodSelect.value);
 })();
 </script>
 </body>

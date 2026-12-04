@@ -75,10 +75,6 @@ input:focus,textarea:focus,select:focus{outline:2px solid var(--acc);outline-off
 .filter-btn{display:inline-flex;align-items:center;gap:7px;white-space:nowrap;padding:6px 9px;font-size:12px;color:var(--mute)}
 .filter-btn[aria-pressed="true"]{background:var(--acc-soft);border-color:var(--acc);color:var(--acc);font-weight:700}
 .filter-count{min-width:18px;padding:1px 5px;border-radius:10px;background:var(--bg);text-align:center;font-size:10px;font-weight:700}
-.summary-box{background:var(--acc-soft);border:1px solid var(--acc);border-radius:12px;padding:12px 14px;display:none}
-.summary-box.on{display:block}
-.summary-box h3{margin:0 0 6px;font-size:14px;color:var(--acc);display:flex;justify-content:space-between;align-items:center}
-.summary-box p{margin:0;white-space:pre-line;font-size:13px;line-height:1.55}
 .news-panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:0 12px;box-shadow:var(--shadow)}
 .news-panel>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:12px;padding:11px 2px}
 .news-panel>summary::-webkit-details-marker{display:none}
@@ -180,7 +176,6 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
   .board{grid-auto-columns:minmax(270px,85vw);grid-auto-flow:column;grid-template-columns:none;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:5px}
   .col{scroll-snap-align:start;min-height:300px;max-height:65vh}
   .toolbar input{max-width:none;flex:1 1 100%}
-  #btnDigest{flex:1}
   .news-panel>summary{gap:8px}
   .news-panel>summary .news-status{display:none}
 }
@@ -285,17 +280,8 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 
     <div class="toolbar">
       <input type="search" id="search" aria-label="Поиск обращений" placeholder="Поиск обращений">
-      <button type="button" class="primary" id="btnDigest">Сводка ИИ</button>
       <span class="spacer"></span>
       <span style="font-size:12px;color:var(--mute)" id="totalCount">Заявки: 0</span>
-    </div>
-
-    <div class="summary-box" id="digestBox">
-      <h3>
-        <span>Сводка</span>
-        <button type="button" id="closeDigest" style="padding:2px 8px;font-size:12px">✕</button>
-      </h3>
-      <p id="digestText"></p>
     </div>
 
     <div class="board" id="board" data-severity="all">
@@ -868,48 +854,6 @@ document.addEventListener('click', e => {
   render();
   toast('Обращение удалено');
 });
-
-/* Общая сводка по всем обращениям */
-$('#btnDigest').addEventListener('click', async () => {
-  const box = $('#digestBox');
-  const out = $('#digestText');
-  box.classList.add('on');
-  out.textContent = 'Формирую оперативную сводку по обращениям...';
-
-  const c4 = tickets.filter(t => t.severity === 4);
-  const c3 = tickets.filter(t => t.severity === 3);
-  const c0 = tickets.filter(t => t.severity === 0);
-  const areaCounts = {};
-  tickets.forEach(t => { areaCounts[t.area] = (areaCounts[t.area] || 0) + 1; });
-  const topArea = Object.entries(areaCounts).sort((a,b) => b[1] - a[1])[0];
-
-  const hasKey = cfg.provider !== 'demo' && cfg.apiKey.trim().length > 8;
-  if (hasKey && cfg.provider === 'gemini') {
-    try {
-      const briefList = tickets.slice(0, 20).map(t => `[Уровень ${t.severity}] ${t.area} (${formatTime(t.time)}): ${t.summary}`).join('\n');
-      const prompt = `Сделай короткую оперативную сводку (4-5 строк) для диспетчера акимата Кызылорды на основе списка обращений: выдели самые критичные аварии (уровень 4 и 3), самые проблемные районы и дай 1 рекомендацию по приоритету выезда.\n\n${briefList}`;
-      const model = cfg.model.trim() || 'gemini-2.5-flash';
-      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(cfg.apiKey.trim())}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
-      });
-      if (res.ok) {
-        const d = await res.json();
-        const txt = d?.candidates?.[0]?.content?.parts?.[0]?.text;
-        if (txt) { out.textContent = txt.trim(); return; }
-      }
-    } catch (e) {}
-  }
-
-  out.textContent =
-    `• Больших проблем (уровень 4): ${c4.length} — ${c4.map(x => `${x.area} (${x.summary})`).join('; ') || 'нет'}.\n` +
-    `• Тяжёлых инцидентов (уровень 3): ${c3.length} — ${c3.map(x => `${x.area} (${x.summary})`).join('; ') || 'нет'}.\n` +
-    `• Наибольшая концентрация жалоб: ${topArea ? `${topArea[0]} (${topArea[1]} обращ.)` : 'нет данных'}.\n` +
-    `• Мелочей / личных вопросов (уровень 0): ${c0.length} — не требуют выезда бригад.\n` +
-    `• Рекомендация: направить аварийные бригады в первую очередь на объекты уровней 4 и 3.`;
-});
-$('#closeDigest').onclick = () => $('#digestBox').classList.remove('on');
 
 /* Поиск и сброс */
 $('#search').addEventListener('input', render);

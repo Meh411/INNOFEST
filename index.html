@@ -587,6 +587,12 @@ function fallbackAnalyze(area, text) {
   return { severity, summary, reason, service };
 }
 
+function aiLanguageInstruction() {
+  return localStorage.getItem('smartcity_language') === 'ru'
+    ? 'Отвечай на русском языке. Если нужен JSON, сохрани его ключи, а текстовые значения формулируй по-русски.'
+    : 'Қазақ тілінде жауап бер. JSON қажет болса, кілттерін өзгертпе, ал мәтіндік мәндерін қазақша жаз.';
+}
+
 async function analyzeWithAI(area, time, text) {
   const hasKey = cfg.provider !== 'demo' && cfg.apiKey.trim().length > 8;
   if (!hasKey) {
@@ -594,6 +600,7 @@ async function analyzeWithAI(area, time, text) {
   }
 
   const prompt = `Ты ИИ-диспетчер службы 109 Smart City Кызылорда. Проанализируй обращение жителя и верни ТОЛЬКО валидный JSON без markdown-обёртки.
+${aiLanguageInstruction()}
 Район: ${area}
 Время: ${time}
 Текст жалобы: ${text}
@@ -696,7 +703,7 @@ function renderNews() {
   }
   list.innerHTML = visibleNews.map(item => `
     <article class="news-item">
-      <div class="news-meta"><span>${esc(item.source)} · ${esc(item.district)}</span><time>${esc(new Date(item.time).toLocaleString('ru-RU'))}</time></div>
+      <div class="news-meta"><span>${esc(item.source)} · ${esc(item.district)}</span><time>${esc(new Date(item.time).toLocaleString(localStorage.getItem('smartcity_language') === 'ru' ? 'ru-RU' : 'kk-KZ'))}</time></div>
       <div class="news-text">${esc(item.text)}</div>
       <div class="news-result"><b>${item.analysis ? `Уровень ${item.analysis.severity}: ${esc(item.analysis.summary)}` : 'ИИ анализирует публикацию...'}</b>${item.analysis ? `<br>${esc(item.analysis.reason)} Служба: ${esc(item.analysis.service)}.` : ''}</div>
       <div class="news-actions">
@@ -912,7 +919,7 @@ function ticketsContext() {
 }
 
 function chatSystemPrompt() {
-  return `Ты ИИ-помощник диспетчерской службы 109 Smart City Кызылорда. Отвечай по-русски, дружелюбно и по делу, коротко. Ты можешь отвечать на любые вопросы жителей и диспетчера, а также анализировать текущие обращения. ВАЖНО: ты только отвечаешь в чате — ты не создаёшь, не изменяешь, не переносишь и не удаляешь обращения и колонки. Если человека просят зарегистрировать жалобу, подскажи отправить её через форму «Новое обращение жителя». Уровни: 0 — мелочь/личное, 1 — лёгкая, 2 — средняя, 3 — тяжёлая, 4 — большая проблема.\n\nТекущие обращения:\n${ticketsContext()}`;
+  return `Ты ИИ-помощник диспетчерской службы 109 Smart City Кызылорда. ${aiLanguageInstruction()} Отвечай дружелюбно, по делу и коротко. Ты можешь отвечать на любые вопросы жителей и диспетчера, а также анализировать текущие обращения. ВАЖНО: ты только отвечаешь в чате — ты не создаёшь, не изменяешь, не переносишь и не удаляешь обращения и колонки. Если человека просят зарегистрировать жалобу, подскажи отправить её через форму «Новое обращение жителя». Уровни: 0 — мелочь/личное, 1 — лёгкая, 2 — средняя, 3 — тяжёлая, 4 — большая проблема.\n\nТекущие обращения:\n${ticketsContext()}`;
 }
 
 function addMsg(role, text) {
@@ -968,25 +975,33 @@ async function chatLLM(history) {
 /* Простой локальный ответ, если нет ключа */
 function chatFallback(q) {
   const s = q.toLowerCase();
-  const names = {0:'Мелочь',1:'Лёгкая',2:'Средняя',3:'Тяжёлая',4:'Большая проблема'};
+  const isKazakh = localStorage.getItem('smartcity_language') !== 'ru';
+  const names = isKazakh
+    ? {0:'Ұсақ мәселе',1:'Жеңіл',2:'Орташа',3:'Ауыр',4:'Үлкен мәселе'}
+    : {0:'Мелочь',1:'Лёгкая',2:'Средняя',3:'Тяжёлая',4:'Большая проблема'};
   const by = k => tickets.filter(t => t.severity === k);
-  if (/(критич|срочн|главн|опасн|самое важн)/.test(s)) {
+  if (/(критич|срочн|главн|опасн|самое важн|шұғыл|қауіпті|маңызды|критик)/.test(s)) {
     const top = [...by(4), ...by(3)];
+    if (isKazakh) return top.length ? 'Қазір ең шұғыл мәселелер:\n' + top.map(t => `• [${names[t.severity]}] ${t.area}: ${t.summary} → ${t.service}`).join('\n') : 'Қазір шұғыл өтініштер (3–4 деңгей) жоқ.';
     return top.length ? 'Сейчас самое срочное:\n' + top.map(t => `• [${names[t.severity]}] ${t.area}: ${t.summary} → ${t.service}`).join('\n') : 'Критичных обращений (уровни 3–4) сейчас нет.';
   }
-  if (/(район|мкр|где больше|проблемн)/.test(s)) {
+  if (/(район|мкр|где больше|проблемн|аудан|қай жерде|көбірек)/.test(s)) {
     const c = {}; tickets.forEach(t => c[t.area] = (c[t.area] || 0) + 1);
     const top = Object.entries(c).sort((a, b) => b[1] - a[1]).slice(0, 3);
+    if (isKazakh) return top.length ? 'Өтініштер ең көп түскен аудандар:\n' + top.map(([a, n]) => `• ${a}: ${n}`).join('\n') : 'Аудандар бойынша дерек әзірге жоқ.';
     return top.length ? 'Больше всего обращений:\n' + top.map(([a, n]) => `• ${a}: ${n}`).join('\n') : 'Данных по районам пока нет.';
   }
-  if (/(служб|бригад|загруж)/.test(s)) {
+  if (/(служб|бригад|загруж|қызмет|бригада)/.test(s)) {
     const c = {}; tickets.forEach(t => c[t.service] = (c[t.service] || 0) + 1);
     const top = Object.entries(c).sort((a, b) => b[1] - a[1]).slice(0, 4);
+    if (isKazakh) return top.length ? 'Қызметтер бойынша жүктеме:\n' + top.map(([a, n]) => `• ${a}: ${n}`).join('\n') : 'Қызметтер бойынша дерек әзірге жоқ.';
     return top.length ? 'Нагрузка по службам:\n' + top.map(([a, n]) => `• ${a}: ${n}`).join('\n') : 'Данных по службам пока нет.';
   }
-  if (/(сколько|всего|статистик)/.test(s)) {
+  if (/(сколько|всего|статистик|қанша|барлығы|саны)/.test(s)) {
+    if (isKazakh) return `Өтініштердің жалпы саны: ${tickets.length}.\n` + [0,1,2,3,4].map(k => `• ${names[k]}: ${by(k).length}`).join('\n');
     return `Всего обращений: ${tickets.length}.\n` + [0,1,2,3,4].map(k => `• ${names[k]}: ${by(k).length}`).join('\n');
   }
+  if (isKazakh) return 'Кілтсіз кіріктірілген режим қосулы. Өтініштер туралы шұғыл мәселелер, аудандар, қызметтер немесе статистика бойынша сұрай аласыз. Толық диалог үшін «⚙ ИИ баптаулары» бөлімінде ИИ қосыңыз.';
   return 'Сейчас работает встроенный режим без ключа — я отвечаю только на простые вопросы по обращениям (критичное, районы, службы, статистика). Для полноценного диалога подключите ИИ через «⚙ Настройка ИИ (BYOK)».';
 }
 
@@ -995,7 +1010,7 @@ async function sendChat(text) {
   if (!text) return;
   addMsg('user', text);
   chatHistory.push({ role: 'user', text });
-  const wait = addMsg('ai', 'ИИ думает...');
+  const wait = addMsg('ai', localStorage.getItem('smartcity_language') === 'ru' ? 'ИИ думает...' : 'ЖИ жауап дайындауда...');
   $('#chatSend').disabled = true;
   let answer;
   try {
@@ -1003,9 +1018,11 @@ async function sendChat(text) {
     if (answer === null) answer = chatFallback(text);
   } catch (e) {
     console.warn('chat error', e);
-    answer = 'Не удалось связаться с ИИ (' + e.message + '). Резервный ответ:\n\n' + chatFallback(text);
+    answer = (localStorage.getItem('smartcity_language') === 'ru'
+      ? 'Не удалось связаться с ИИ (' + e.message + '). Резервный ответ:\n\n'
+      : 'ЖИ-мен байланысу мүмкін болмады (' + e.message + '). Қосымша жауап:\n\n') + chatFallback(text);
   }
-  answer = (answer || '').trim() || 'Пустой ответ от модели, попробуйте переформулировать.';
+  answer = (answer || '').trim() || (localStorage.getItem('smartcity_language') === 'ru' ? 'Пустой ответ от модели, попробуйте переформулировать.' : 'Модель бос жауап берді. Сұрағыңызды басқаша қойып көріңіз.');
   wait.textContent = answer;
   chatHistory.push({ role: 'ai', text: answer });
   $('#chatLog').scrollTop = $('#chatLog').scrollHeight;

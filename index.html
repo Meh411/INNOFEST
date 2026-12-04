@@ -207,6 +207,7 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
   <span class="status-pill" id="modeBadge"><span class="dot"></span><span id="modeText">Локальный режим</span></span>
   <button type="button" id="btnChat" class="primary">💬 Чат с ИИ</button>
   <button type="button" id="btnApi">⚙ Настройки ИИ</button>
+  <button type="button" id="btnLang" aria-label="Қазақшаға ауысу" title="Қазақшаға ауысу">РУС</button>
   <button type="button" id="btnTheme" title="Сменить тему">◐</button>
 </header>
 
@@ -377,6 +378,7 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 
 <script src="dexie.min.js"></script>
 <script src="onlinenew.js"></script>
+<script src="i18n.js"></script>
 <script>
 const STORAGE_KEY = 'kyzylorda_ai_tickets_v2';
 const CFG_KEY = 'kyzylorda_ai_cfg_v1';

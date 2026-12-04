@@ -1,0 +1,1104 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Smart City Кызылорда — AI-Диспетчер обращений 109</title>
+<style>
+:root{
+  --bg:#f5f6fa;--panel:#ffffff;--line:#e2e5ee;--text:#1b1f2a;--mute:#646b7d;
+  --acc:#087e75;--acc-soft:#e2f4f0;--onacc:#ffffff;
+  --s0:#64748b;--s0-bg:#f1f5f9;--s0-bd:#cbd5e1;
+  --s1:#16a34a;--s1-bg:#dcfce7;--s1-bd:#86efac;
+  --s2:#d97706;--s2-bg:#fef3c7;--s2-bd:#fcd34d;
+  --s3:#ea580c;--s3-bg:#ffedd5;--s3-bd:#fdba74;
+  --s4:#dc2626;--s4-bg:#fee2e2;--s4-bd:#fca5a5;
+  --shadow:0 2px 10px rgba(15,23,42,.05);
+  color-scheme:light;
+}
+:root[data-theme="dark"]{
+  --bg:#111817;--panel:#1a2220;--line:#303b38;--text:#e8efeb;--mute:#9aa9a2;
+  --acc:#50c4a8;--acc-soft:#203a34;--onacc:#10201c;
+  --s0:#94a3b8;--s0-bg:rgba(148,163,184,.14);--s0-bd:rgba(148,163,184,.35);
+  --s1:#4ade80;--s1-bg:rgba(22,163,74,.16);--s1-bd:rgba(74,222,128,.35);
+  --s2:#fbbf24;--s2-bg:rgba(217,119,6,.16);--s2-bd:rgba(251,191,36,.35);
+  --s3:#fb923c;--s3-bg:rgba(234,88,12,.16);--s3-bd:rgba(251,146,60,.35);
+  --s4:#f87171;--s4-bg:rgba(220,38,38,.18);--s4-bd:rgba(248,113,113,.4);
+  --shadow:0 4px 16px rgba(0,0,0,.3);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--text);font:14px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;flex-direction:column}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer;border-radius:7px;border:1px solid var(--line);background:var(--panel);padding:7px 12px;transition:background .15s,border-color .15s,color .15s}
+button:hover{border-color:var(--acc)}
+button.primary{background:var(--acc);color:var(--onacc);border-color:var(--acc);font-weight:600}
+button.primary:hover{filter:brightness(1.08)}
+button:disabled{opacity:.6;cursor:not-allowed}
+button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+
+/* Шапка */
+header{background:var(--panel);border-bottom:1px solid var(--line);padding:10px 18px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;position:relative;z-index:2}
+.brand{display:flex;align-items:center;gap:10px}
+.logo{width:34px;height:34px;border-radius:9px;background:var(--acc);color:var(--onacc);display:grid;place-items:center;font-weight:800;font-size:15px}
+.brand h1{margin:0;font-size:16px;line-height:1.2}
+.brand small{color:var(--mute);font-size:12px;display:block}
+.spacer{flex:1}
+.status-pill{font-size:12px;padding:4px 10px;border-radius:999px;background:var(--acc-soft);color:var(--acc);font-weight:600;display:inline-flex;align-items:center;gap:6px}
+.dot{width:7px;height:7px;border-radius:50%;background:currentColor}
+
+/* Основная сетка */
+.layout{flex:1;min-height:0;display:grid;grid-template-columns:310px minmax(0,1fr);overflow:hidden}
+aside{background:var(--panel);border-right:1px solid var(--line);padding:14px;overflow-y:auto;display:flex;flex-direction:column;gap:12px}
+main{min-width:0;padding:14px;overflow-y:auto;display:flex;flex-direction:column;gap:12px}
+
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px;box-shadow:var(--shadow)}
+.card h2{margin:0 0 10px;font-size:15px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mute);margin-bottom:10px}
+input,textarea,select{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%}
+textarea{resize:vertical;min-height:92px}
+input:focus,textarea:focus,select:focus{outline:2px solid var(--acc);outline-offset:-1px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+
+/* Примеры быстрого заполнения */
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip{font-size:11px;padding:4px 8px;border-radius:6px;background:var(--bg);color:var(--mute)}
+.chip:hover{color:var(--text);background:var(--acc-soft)}
+.examples{border-top:1px solid var(--line);padding-top:10px}
+.examples summary{cursor:pointer;font-size:12px;font-weight:600;color:var(--mute)}
+
+/* Верхняя панель аналитики */
+.toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.toolbar input{max-width:260px;background:var(--panel)}
+.severity-filter{display:flex;gap:5px;overflow-x:auto;padding:2px 0 4px;scrollbar-width:thin}
+.filter-btn{display:inline-flex;align-items:center;gap:7px;white-space:nowrap;padding:6px 9px;font-size:12px;color:var(--mute)}
+.filter-btn[aria-pressed="true"]{background:var(--acc-soft);border-color:var(--acc);color:var(--acc);font-weight:700}
+.filter-count{min-width:18px;padding:1px 5px;border-radius:10px;background:var(--bg);text-align:center;font-size:10px;font-weight:700}
+.summary-box{background:var(--acc-soft);border:1px solid var(--acc);border-radius:12px;padding:12px 14px;display:none}
+.summary-box.on{display:block}
+.summary-box h3{margin:0 0 6px;font-size:14px;color:var(--acc);display:flex;justify-content:space-between;align-items:center}
+.summary-box p{margin:0;white-space:pre-line;font-size:13px;line-height:1.55}
+.news-panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:0 12px;box-shadow:var(--shadow)}
+.news-panel>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:12px;padding:11px 2px}
+.news-panel>summary::-webkit-details-marker{display:none}
+.news-panel>summary:after{content:"+";margin-left:auto;color:var(--acc);font-size:18px;font-weight:600}
+.news-panel[open]>summary:after{content:"−"}
+.news-panel>summary h2{margin:0;font-size:14px}
+.news-panel>summary .news-status{margin-left:auto}
+.news-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:0 2px 10px}
+.news-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.news-head h2{margin:0;font-size:15px}
+.news-period{display:flex;align-items:center;gap:6px;margin:0;color:var(--mute);font-size:12px}
+.news-period select{width:auto;padding:6px 8px}
+.news-status{font-size:12px;color:var(--mute)}
+.news-list{display:grid;gap:8px}
+.news-item{border-top:1px solid var(--line);padding:10px 0 2px;display:grid;gap:5px}
+.news-meta{display:flex;justify-content:space-between;gap:8px;font-size:11px;color:var(--mute)}
+.news-text{font-size:13px;line-height:1.45;white-space:pre-line}
+.news-result{font-size:12px;color:var(--mute);line-height:1.45}
+.news-result b{color:var(--acc)}
+.news-link{font-size:12px;color:var(--acc);width:max-content}
+.news-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+button.news-del{padding:3px 9px;font-size:12px;color:var(--mute)}
+button.news-del:hover{color:#d33;border-color:#d33}
+
+/* 5 колонок тяжести */
+.board{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;align-items:start;flex:1;min-width:0}
+.col{min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:8px;display:flex;flex-direction:column;max-height:100%;overflow:hidden;box-shadow:var(--shadow)}
+.board[data-severity]:not([data-severity="all"]) .col{display:none}
+.board[data-severity="0"] .c0,.board[data-severity="1"] .c1,.board[data-severity="2"] .c2,.board[data-severity="3"] .c3,.board[data-severity="4"] .c4{display:flex}
+.col-head{padding:11px 12px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:700;font-size:13px}
+.badge{padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700}
+.c0 .col-head{background:var(--s0-bg);color:var(--s0);border-bottom-color:var(--s0-bd)}
+.c0 .badge{background:var(--s0);color:#fff}
+.c1 .col-head{background:var(--s1-bg);color:var(--s1);border-bottom-color:var(--s1-bd)}
+.c1 .badge{background:var(--s1);color:#fff}
+.c2 .col-head{background:var(--s2-bg);color:var(--s2);border-bottom-color:var(--s2-bd)}
+.c2 .badge{background:var(--s2);color:#fff}
+.c3 .col-head{background:var(--s3-bg);color:var(--s3);border-bottom-color:var(--s3-bd)}
+.c3 .badge{background:var(--s3);color:#fff}
+.c4 .col-head{background:var(--s4-bg);color:var(--s4);border-bottom-color:var(--s4-bd)}
+.c4 .badge{background:var(--s4);color:#fff}
+
+.col-body{padding:10px;display:flex;flex-direction:column;gap:9px;overflow-y:auto;min-height:120px}
+.ticket{background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:10px;display:flex;flex-direction:column;gap:6px;position:relative}
+.ticket.new{animation:pop .35s ease;border-color:var(--acc)}
+@keyframes pop{from{transform:translateY(-6px);opacity:.3}to{transform:none;opacity:1}}
+.t-meta{display:flex;justify-content:space-between;gap:6px;font-size:11px;color:var(--mute)}
+.t-area{font-weight:600;color:var(--text)}
+.t-sum{font-weight:700;font-size:13px;line-height:1.35}
+.t-raw{font-size:12px;color:var(--mute);line-height:1.4}
+.t-ai{font-size:11px;padding:6px 8px;border-radius:7px;background:var(--panel);border:1px dashed var(--line);line-height:1.4}
+.t-ai b{color:var(--acc)}
+.ticket-details summary{cursor:pointer;color:var(--mute);font-size:11px}
+.ticket-details[open] summary{margin-bottom:6px}
+.ticket-details{display:grid;gap:6px}
+.t-foot{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:2px}
+.t-srv{font-size:11px;font-weight:600;color:var(--acc)}
+.t-del{padding:2px 6px;font-size:11px;border:none;background:transparent;color:var(--mute)}
+.t-del:hover{color:var(--s4)}
+.reset-btn{align-self:flex-start;color:var(--mute);font-size:12px;padding:5px 8px}
+.empty{text-align:center;color:var(--mute);font-size:12px;padding:18px 8px}
+
+/* Модалка настроек BYOK */
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--text);padding:0;width:min(460px,92vw);box-shadow:0 20px 50px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+.dlg-h{padding:14px 16px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;font-weight:700}
+.dlg-b{padding:16px}
+.dlg-f{padding:12px 16px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:8px}
+.hint{font-size:12px;color:var(--mute);line-height:1.45;margin:6px 0 0}
+
+
+/* Чат с ИИ */
+#chatDlg{width:min(560px,94vw);height:min(680px,88vh)}
+#chatDlg[open]{display:flex;flex-direction:column}
+.chat-log{flex:1;min-height:0;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px;background:var(--bg)}
+.msg{max-width:88%;padding:9px 12px;border-radius:12px;white-space:pre-wrap;line-height:1.5;font-size:13px;word-wrap:break-word}
+.msg.user{align-self:flex-end;background:var(--acc);color:var(--onacc);border-bottom-right-radius:4px}
+.msg.ai{align-self:flex-start;background:var(--panel);border:1px solid var(--line);border-bottom-left-radius:4px}
+.msg.sys{align-self:center;color:var(--mute);font-size:12px;text-align:center;background:none}
+.chat-form{display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--line);align-items:flex-end}
+.chat-form textarea{min-height:0;height:42px;max-height:120px;resize:none}
+.chat-chips{display:flex;flex-wrap:wrap;gap:6px;padding:8px 12px 0}
+
+/* Toast */
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:9px 14px;border-radius:10px;font-size:13px;opacity:0;pointer-events:none;transition:.2s;z-index:50}
+#toast.on{opacity:1}
+
+@media (max-width:1500px){
+  .board{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media (max-width:1100px){
+  .board{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:820px){
+  body{height:auto;overflow:auto}
+  .layout{grid-template-columns:1fr;overflow:visible}
+  aside{border-right:0;border-bottom:1px solid var(--line);padding:12px}
+  main{padding:12px;overflow:visible}
+  .board{grid-auto-columns:minmax(270px,85vw);grid-auto-flow:column;grid-template-columns:none;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:5px}
+  .col{scroll-snap-align:start;min-height:300px;max-height:65vh}
+  .toolbar input{max-width:none;flex:1 1 100%}
+  #btnDigest{flex:1}
+  .news-panel>summary{gap:8px}
+  .news-panel>summary .news-status{display:none}
+}
+@media (max-width:480px){
+  header{padding:10px 12px}
+  .brand{flex:1 1 100%}
+  .brand h1{font-size:14px}
+  header .spacer{display:none}
+  #btnChat,#btnApi{flex:1}
+  .row2{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="logo">109</div>
+    <div>
+      <h1>Smart City Кызылорда · AI-сортировщик обращений</h1>
+    </div>
+  </div>
+  <span class="spacer"></span>
+  <span class="status-pill" id="modeBadge"><span class="dot"></span><span id="modeText">Локальный режим</span></span>
+  <button type="button" id="btnChat" class="primary">💬 Чат с ИИ</button>
+  <button type="button" id="btnApi">⚙ Настройки ИИ</button>
+  <button type="button" id="btnTheme" title="Сменить тему">◐</button>
+</header>
+
+<div class="layout">
+  <aside>
+    <div class="card" style="box-shadow:none">
+      <h2>Новое обращение</h2>
+      <form id="form">
+        <label>
+          Район / микрорайон / населённый пункт
+          <select id="area">
+            <option value="мкр. Акмешит">мкр. Акмешит</option>
+            <option value="мкр. Мерей">мкр. Мерей</option>
+            <option value="мкр. Арай">мкр. Арай</option>
+            <option value="мкр. Шугыла">мкр. Шугыла</option>
+            <option value="Центр (ул. Абая / пр. Назарбаева)">Центр (ул. Абая / пр. Назарбаева)</option>
+            <option value="пос. Тасбогет">пос. Тасбогет</option>
+            <option value="р-н Титова">р-н Титова</option>
+            <option value="пос. Теренозек (Сырдарьинский р-н)">пос. Теренозек (Сырдарьинский р-н)</option>
+            <option value="пос. Шиели">пос. Шиели</option>
+          </select>
+        </label>
+
+        <label>
+          Время обращения
+          <input type="datetime-local" id="time" required>
+        </label>
+
+        <label>
+          Описание проблемы / жалоба
+          <textarea id="desc" required placeholder="Опишите проблему"></textarea>
+        </label>
+
+        <button type="submit" class="primary" id="submitBtn" style="width:100%">Добавить обращение</button>
+      </form>
+
+      <details class="examples">
+        <summary>Примеры обращений</summary>
+        <div class="chips" id="samples">
+          <button type="button" class="chip" data-s="Подскажите, как оформить справку о составе семьи? Хочу узнать, какие нужны документы.">Справка</button>
+          <button type="button" class="chip" data-s="В подъезде №2 не горит лампочка на первом этаже, просим заменить.">Лампочка</button>
+          <button type="button" class="chip" data-s="Контейнеры возле двора не вывозили 3 дня, скопился бытовой мусор.">Мусор</button>
+          <button type="button" class="chip" data-s="Возле школы открыт канализационный люк без ограждения, темно, могут упасть дети!">Открытый люк</button>
+          <button type="button" class="chip" data-s="Прорыв магистральной трубы теплотрассы! Пар и кипяток заливают улицу, в 6 домах пропало отопление в мороз.">Прорыв трубы</button>
+        </div>
+      </details>
+      <button type="button" id="btnResetDemo" class="reset-btn">Сбросить демо</button>
+    </div>
+  </aside>
+
+  <main>
+    <details class="news-panel" aria-labelledby="newsTitle">
+      <summary>
+        <h2 id="newsTitle">Новости</h2>
+        <span class="news-status" id="newsStatus" role="status" aria-live="polite">Не проверено</span>
+      </summary>
+      <div class="news-controls">
+        <label class="news-period">Период
+          <select id="newsPeriod" aria-label="Период новостей">
+            <option value="today">Сегодня</option>
+            <option value="week">Эта неделя</option>
+            <option value="month">Этот месяц</option>
+            <option value="year">Этот год</option>
+          </select>
+        </label>
+        <button type="button" class="primary" id="btnNewsCheck">Проверить</button>
+        <label class="news-period" for="news-limit">Количество
+          <input type="number" id="news-limit" value="5" min="1" max="50" step="1" style="width: 72px;">
+        </label>
+
+        <button type="button" id="btnNewsClear">Удалить все</button>
+      </div>
+      <div class="news-list" id="newsList"><div class="empty">Нет новостей</div></div>
+    </details>
+
+    <div class="toolbar">
+      <input type="search" id="search" aria-label="Поиск обращений" placeholder="Поиск обращений">
+      <button type="button" class="primary" id="btnDigest">Сводка ИИ</button>
+      <span class="spacer"></span>
+      <span style="font-size:12px;color:var(--mute)" id="totalCount">Заявки: 0</span>
+    </div>
+
+    <div class="summary-box" id="digestBox">
+      <h3>
+        <span>Сводка</span>
+        <button type="button" id="closeDigest" style="padding:2px 8px;font-size:12px">✕</button>
+      </h3>
+      <p id="digestText"></p>
+    </div>
+
+    <div class="board" id="board" data-severity="all">
+      <section class="col c0">
+        <div class="col-head"><span>0. Мелочь</span><span class="badge" id="cnt0">0</span></div>
+        <div class="col-body" id="col0"></div>
+      </section>
+      <section class="col c1">
+        <div class="col-head"><span>1. Лёгкая</span><span class="badge" id="cnt1">0</span></div>
+        <div class="col-body" id="col1"></div>
+      </section>
+      <section class="col c2">
+        <div class="col-head"><span>2. Средняя</span><span class="badge" id="cnt2">0</span></div>
+        <div class="col-body" id="col2"></div>
+      </section>
+      <section class="col c3">
+        <div class="col-head"><span>3. Тяжёлая</span><span class="badge" id="cnt3">0</span></div>
+        <div class="col-body" id="col3"></div>
+      </section>
+      <section class="col c4">
+        <div class="col-head"><span>4. Большая</span><span class="badge" id="cnt4">0</span></div>
+        <div class="col-body" id="col4"></div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<dialog id="apiDlg">
+  <div class="dlg-h">
+    <span>Настройка ИИ-модели (BYOK)</span>
+    <button type="button" id="dlgClose" style="padding:2px 8px">✕</button>
+  </div>
+  <div class="dlg-b">
+    <label>
+      Провайдер / режим
+      <select id="provider">
+        <option value="gemini">Gemini</option>
+        <option value="groq">Groq</option>
+        <option value="openrouter">OpenRouter</option>
+        <option value="demo">Локальный режим</option>
+      </select>
+    </label>
+    <label id="modelWrap">
+      Модель
+      <input type="text" id="model" value="gemini-2.5-flash" placeholder="Например: gemini-2.5-flash">
+    </label>
+    <label id="keyWrap">
+      API-ключ
+      <input type="password" id="apiKey" placeholder="Вставьте ключ (AIza... / gsk_... / sk-or-...)">
+    </label>
+    <p class="hint">Ключ хранится в браузере. При сбое включается локальный режим.</p>
+  </div>
+  <div class="dlg-f">
+    <button type="button" id="dlgClearKey">Очистить ключ</button>
+    <button type="button" class="primary" id="dlgSave">Сохранить</button>
+  </div>
+</dialog>
+
+<dialog id="chatDlg">
+  <div class="dlg-h">
+    <span>Чат с ИИ</span>
+    <span style="display:flex;gap:6px">
+      <button type="button" id="chatClear" style="padding:2px 8px;font-size:12px">Очистить</button>
+      <button type="button" id="chatClose" style="padding:2px 8px">✕</button>
+    </span>
+  </div>
+  <div class="chat-log" id="chatLog"></div>
+  <div class="chat-chips" id="chatChips">
+    <button type="button" class="chip" data-q="Что сейчас самое критичное?">Что самое критичное?</button>
+    <button type="button" class="chip" data-q="Какой район самый проблемный и почему?">Проблемный район</button>
+    <button type="button" class="chip" data-q="Какие службы сейчас больше всего загружены?">Загрузка служб</button>
+  </div>
+  <form class="chat-form" id="chatForm">
+    <textarea id="chatInput" placeholder="Сообщение..." required></textarea>
+    <button type="submit" class="primary" id="chatSend">Отправить</button>
+  </form>
+</dialog>
+
+<div id="toast"></div>
+
+<script src="dexie.min.js"></script>
+<script src="onlinenew.js"></script>
+<script>
+const STORAGE_KEY = 'kyzylorda_ai_tickets_v2';
+const CFG_KEY = 'kyzylorda_ai_cfg_v1';
+
+const DEFAULT_TICKETS = [
+  {
+    id: 't0',
+    area: 'мкр. Арай',
+    time: '2026-12-04T09:30',
+    raw: 'Подскажите, где можно получить справку о составе семьи и какие документы взять с собой?',
+    severity: 0,
+    summary: 'Личный вопрос о получении справки',
+    reason: 'Личное обращение, не связанное с проблемой района или инфраструктуры.',
+    service: 'Справочная служба 109'
+  },
+  {
+    id: 't1',
+    area: 'мкр. Акмешит',
+    time: '2026-12-04T08:15',
+    raw: 'В 14 доме во втором подъезде перегорела лампочка на площадке, вечером темновато.',
+    severity: 1,
+    summary: 'Перегорела лампочка в подъезде №2',
+    reason: 'Локальная бытовая неисправность без угрозы безопасности.',
+    service: 'КСК / ОСИ мкр. Акмешит'
+  },
+  {
+    id: 't2',
+    area: 'пос. Тасбогет',
+    time: '2026-12-04T09:10',
+    raw: 'Сломана спинка у скамейки в сквере возле остановки, просим починить.',
+    severity: 1,
+    summary: 'Повреждена скамейка в сквере',
+    reason: 'Мелкий дефект благоустройства, не мешает движению и жизнеобеспечению.',
+    service: 'Отдел ЖКХ и благоустройства'
+  },
+  {
+    id: 't3',
+    area: 'мкр. Мерей',
+    time: '2026-12-04T07:40',
+    raw: 'Мусорные баки переполнены с вечера, мусоровоз ещё не приезжал.',
+    severity: 2,
+    summary: 'Несвоевременный вывоз ТБО во дворе',
+    reason: 'Ухудшает санитарное состояние двора, требуется плановый выезд техники.',
+    service: 'Коммунальная служба вывоза ТБО'
+  },
+  {
+    id: 't4',
+    area: 'Центр (ул. Абая / пр. Назарбаева)',
+    time: '2026-12-04T10:05',
+    raw: 'Не работает светофор на пешеходном переходе возле колледжа, машины не уступают.',
+    severity: 3,
+    summary: 'Отключение светофора у пешеходного перехода',
+    reason: 'Высокий риск ДТП с участием пешеходов и студентов.',
+    service: 'СМЭУ / Дорожная служба'
+  },
+  {
+    id: 't5',
+    area: 'р-н Титова',
+    time: '2026-12-04T06:50',
+    raw: 'Из колодца во дворе хлещет холодная вода, затопило весь проезд, уже замерзает лёд.',
+    severity: 3,
+    summary: 'Прорыв водопровода и обледенение проезда',
+    reason: 'Аварийная утечка воды с риском травм из-за гололёда.',
+    service: 'ГКП «Қызылорда су жүйесі»'
+  },
+  {
+    id: 't6',
+    area: 'мкр. Шугыла',
+    time: '2026-12-04T05:30',
+    raw: 'Прорыв магистральной теплотрассы! Пар на всю улицу, в 8 многоэтажных домах резко упала температура батарей.',
+    severity: 4,
+    summary: 'Крупная авария на теплотрассе (8 домов без тепла)',
+    reason: 'Массовое отключение отопления в зимний период — критическая угроза для жителей.',
+    service: 'ГКП «Қызылордажылуэлектрорталығы» (Аварийная бригада)'
+  },
+  {
+    id: 't7',
+    area: 'пос. Теренозек (Сырдарьинский р-н)',
+    time: '2026-12-04T08:45',
+    raw: 'Сразу на трёх улицах оборвало провода после ночного ветра, искрит кабель возле трансформатора.',
+    severity: 4,
+    summary: 'Обрыв ЛЭП и искрение у трансформатора',
+    reason: 'Угроза поражения током, пожара и массового обесточивания квартала.',
+    service: 'КРЭК / Аварийная электросеть'
+  }
+];
+
+const DEFAULT_CFG = { provider: 'gemini', model: 'gemini-2.5-flash', apiKey: '' };
+let tickets = structuredClone(DEFAULT_TICKETS);
+let cfg = { ...DEFAULT_CFG };
+let activeSeverity = 'all';
+
+/* Хранилище на Dexie (IndexedDB) с откатом на localStorage, если dexie.min.js не найден */
+const db = (typeof Dexie !== 'undefined') ? new Dexie('kyzylorda_ai_db') : null;
+if (db) db.version(1).stores({ kv: 'key' });
+
+async function kvGet(key) {
+  try {
+    if (db) { const r = await db.kv.get(key); if (r) return r.value; }
+  } catch (e) { console.error('Dexie get', e); }
+  try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch { return null; }
+}
+function kvSet(key, value) {
+  if (db) {
+    return db.kv.put({ key, value }).catch(e => {
+      console.error('Dexie put', e);
+      try { localStorage.setItem(key, JSON.stringify(value)); } catch {}
+    });
+  }
+  try { localStorage.setItem(key, JSON.stringify(value)); } catch {}
+  return Promise.resolve();
+}
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+
+function toast(msg) {
+  const el = $('#toast');
+  el.textContent = msg;
+  el.classList.add('on');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => el.classList.remove('on'), 3200);
+}
+
+function setNow() {
+  const d = new Date();
+  d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+  $('#time').value = d.toISOString().slice(0, 16);
+}
+
+function updateModeBadge() {
+  const hasKey = cfg.provider !== 'demo' && cfg.apiKey.trim().length > 8;
+  $('#modeText').textContent = hasKey ? 'Онлайн' : 'Локальный режим';
+}
+
+function saveState() {
+  kvSet(STORAGE_KEY, tickets);
+}
+
+function formatTime(t) {
+  if (!t) return '';
+  return t.replace('T', ' ');
+}
+
+function render() {
+  const q = $('#search').value.trim().toLowerCase();
+  const matched = q
+    ? tickets.filter(t => (t.area + ' ' + t.summary + ' ' + t.raw + ' ' + t.service).toLowerCase().includes(q))
+    : tickets;
+  const filtered = matched;
+
+  $('#totalCount').textContent = `Заявки: ${filtered.length}`;
+  $('#board').dataset.severity = activeSeverity;
+
+  for (let sev = 0; sev <= 4; sev++) {
+    const list = matched.filter(t => Number(t.severity) === sev);
+    $(`#cnt${sev}`).textContent = list.length;
+    const box = $(`#col${sev}`);
+    if (!list.length) {
+      box.innerHTML = `<div class="empty">Нет обращений в этой категории</div>`;
+      continue;
+    }
+    box.innerHTML = list.map(t => `
+      <article class="ticket ${t._justAdded ? 'new' : ''}">
+        <div class="t-meta">
+          <span class="t-area">${esc(t.area)}</span>
+          <span>${esc(formatTime(t.time))}</span>
+        </div>
+        <div class="t-sum">${esc(t.summary)}</div>
+        <details class="ticket-details">
+          <summary>Подробнее</summary>
+          <div class="t-raw">${esc(t.raw)}</div>
+          <div class="t-ai"><b>ИИ:</b> ${esc(t.reason)}</div>
+        </details>
+        <div class="t-foot">
+          <span class="t-srv">→ ${esc(t.service)}</span>
+          <button type="button" class="t-del" data-del="${esc(t.id)}" title="Удалить">Удалить</button>
+        </div>
+      </article>
+    `).join('');
+  }
+  tickets.forEach(t => delete t._justAdded);
+}
+
+/* Резервный локальный классификатор (если нет ключа или пропала сеть) */
+function fallbackAnalyze(area, text) {
+  const s = text.toLowerCase();
+  let severity = 2;
+  let service = 'Единая диспетчерская служба 109';
+  let reason = 'Требуется плановая проверка и выезд профильной бригады.';
+
+  const personal = /(как оформить|как получить|где получить|подскажите|подскажи|посоветуй|консультац|справк|документ|график работы|режим работы|благодар|спасибо|привет|здравствуйте|личн|мо(я|ей|ю|й) (квартир|машин|телефон|собак|кошк|кот)|у меня (дома|в квартире|в доме)|мой (кот|сосед|телефон)|сосед.*(шум|громк)|хочу узнать|вопрос)/;
+  const infra = /(двор|подъезд|улиц|район|мкр|дом[аеов]?\b|остановк|школ|дорог|переход|колодец|люк|светофор|трансформатор|теплотрасс|водопровод|канализац)/;
+  const isPersonal = personal.test(s) && !/(прорыв|кипяток|теплотрасс|газ|взрыв|пожар|обрыв|искр|павод|люк|светофор|оголен|провод|утечк)/.test(s) && !(infra.test(s) && !/(справк|документ|подскаж|как оформить|как получить|где получить|спасибо|благодар|привет|здравствуйте|вопрос|хочу узнать|график|режим)/.test(s));
+
+  if (isPersonal) {
+    severity = 0;
+    reason = 'Личное обращение или вопрос, не связанное с проблемой района или инфраструктуры.';
+    service = 'Справочная служба 109';
+  } else if (/(прорыв|кипяток|теплотрасс|газ|взрыв|пожар|обрыв|искр|павод|затопил.*дом|без тепла|массов|5 дом|6 дом|8 дом|10 дом)/.test(s)) {
+    severity = 4;
+    reason = 'Критическая или массовая авария с угрозой для большого числа жителей.';
+  } else if (/(люк|светофор|оголен|провод|утечк|хлещет|гололёд|гололед|опасн|дети|школ|обвал|провал|нет воды|нет света)/.test(s)) {
+    severity = 3;
+    reason = 'Высокий риск травм, ДТП или серьёзного сбоя коммунальных услуг.';
+  } else if (/(лампоч|скамейк|лавоч|урн|покрас|таблич|подъезд.*свет|мелк)/.test(s)) {
+    severity = 1;
+    reason = 'Локальное мелкое замечание, не влияющее на безопасность района.';
+  }
+
+  if (severity === 0) { /* служба уже определена */ }
+  else if (/(вод|труб|колодец|канализац|люк|течёт|течет)/.test(s)) service = 'ГКП «Қызылорда су жүйесі»';
+  else if (/(тепл|батаре|отоплен|кипяток|пар)/.test(s)) service = 'ГКП «Қызылордажылуэлектрорталығы»';
+  else if (/(свет|фонар|лампоч|провод|трансформатор|электрич)/.test(s)) service = 'КРЭК / Горсвет';
+  else if (/(дорог|яма|светофор|переход|тротуар|асфальт)/.test(s)) service = 'Отдел ЖКХ и автомобильных дорог';
+  else if (/(мусор|тбо|контейнер|свалк)/.test(s)) service = 'Служба санитарной очистки и ТБО';
+
+  const clean = text.trim().replace(/\s+/g, ' ');
+  const summary = clean.length > 64 ? clean.slice(0, 61) + '...' : clean;
+  return { severity, summary, reason, service };
+}
+
+async function analyzeWithAI(area, time, text) {
+  const hasKey = cfg.provider !== 'demo' && cfg.apiKey.trim().length > 8;
+  if (!hasKey) {
+    return { ...fallbackAnalyze(area, text), _via: 'fallback' };
+  }
+
+  const prompt = `Ты ИИ-диспетчер службы 109 Smart City Кызылорда. Проанализируй обращение жителя и верни ТОЛЬКО валидный JSON без markdown-обёртки.
+Район: ${area}
+Время: ${time}
+Текст жалобы: ${text}
+
+Критерии severity (строго число 0, 1, 2, 3 или 4):
+0 = Мелочь (личное обращение или вопрос жителя: консультация, справка, благодарность, личные бытовые дела в своей квартире/у себя — всё, что НЕ касается района, двора, дома в целом или проблем инфраструктуры)
+1 = Лёгкая (мелкий бытовой дефект: лампочка, скамейка, урна)
+2 = Средняя (неудобство без прямой угрозы жизни: мусор, яма во дворе, слабый напор)
+3 = Тяжёлая (опасность для людей/транспорта или авария на участке: открытый люк, неработающий светофор, прорыв воды с гололёдом)
+4 = Большая проблема (критическая/массовая ЧС: прорыв теплотрассы, отключение тепла/света в нескольких домах, обрыв ЛЭП, угроза паводка)
+
+Формат ответа JSON:
+{"severity": 0..4, "summary": "краткий заголовок до 60 символов", "reason": "почему выбран этот уровень тяжести (1 предложение)", "service": "какая городская служба должна выехать"}`;
+
+  try {
+    let rawOut = '';
+    if (cfg.provider === 'gemini') {
+      const model = cfg.model.trim() || 'gemini-3.5-flash-lite';
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(cfg.apiKey.trim())}`;
+      const res = await fetchWithTimeout(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: { responseMimeType: 'application/json', temperature: 0.2 }
+        })
+      });
+      if (!res.ok) throw new Error('Gemini API error ' + res.status);
+      const data = await res.json();
+      rawOut = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+    } else {
+      const isGroq = cfg.provider === 'groq';
+      const endpoint = isGroq
+        ? 'https://api.groq.com/openai/v1/chat/completions'
+        : 'https://openrouter.ai/api/v1/chat/completions';
+      const model = cfg.model.trim() || (isGroq ? 'llama-3.3-70b-versatile' : 'google/gemini-2.0-flash-exp:free');
+      const res = await fetchWithTimeout(endpoint, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${cfg.apiKey.trim()}`
+        },
+        body: JSON.stringify({
+          model,
+          messages: [{ role: 'user', content: prompt }],
+          temperature: 0.2
+        })
+      });
+      if (!res.ok) throw new Error('API error ' + res.status);
+      const data = await res.json();
+      rawOut = data?.choices?.[0]?.message?.content || '';
+    }
+
+    const jsonMatch = rawOut.match(/\{[\s\S]*\}/);
+    if (!jsonMatch) throw new Error('Invalid JSON');
+    const parsed = JSON.parse(jsonMatch[0]);
+    const sevNum = Number(parsed.severity);
+    const sev = Number.isFinite(sevNum) ? Math.min(4, Math.max(0, Math.round(sevNum))) : 2;
+    return {
+      severity: sev,
+      summary: String(parsed.summary || text.slice(0, 60)),
+      reason: String(parsed.reason || 'Классифицировано ИИ-моделью.'),
+      service: String(parsed.service || 'Служба 109 Кызылорда'),
+      _via: 'api'
+    };
+  } catch (e) {
+    console.warn('AI fallback triggered:', e);
+    return { ...fallbackAnalyze(area, text), _via: 'fallback_err' };
+  }
+}
+
+async function fetchWithTimeout(url, options = {}, timeoutMs = 20000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...options, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/* Проверка новостных каналов и анализ найденных городских инцидентов */
+const NEWS_STORAGE_KEY = 'sc_kzo_news_feed';
+const NEWS_PERIOD_KEY = 'sc_kzo_news_period';
+let newsItems = [];
+let newsProcessedCount = 0;
+
+const newsPeriodSelect = $('#newsPeriod');
+const savedNewsPeriod = localStorage.getItem(NEWS_PERIOD_KEY);
+if (['today', 'week', 'month', 'year'].includes(savedNewsPeriod)) {
+  newsPeriodSelect.value = savedNewsPeriod;
+}
+
+function renderNews() {
+  const list = $('#newsList');
+  const visibleNews = newsItems.filter(item => newsDetector.isWithinPeriod(item.time, newsPeriodSelect.value));
+  if (!visibleNews.length) {
+    list.innerHTML = '<div class="empty">Нет новостей</div>';
+    return;
+  }
+  list.innerHTML = visibleNews.map(item => `
+    <article class="news-item">
+      <div class="news-meta"><span>${esc(item.source)} · ${esc(item.district)}</span><time>${esc(new Date(item.time).toLocaleString('ru-RU'))}</time></div>
+      <div class="news-text">${esc(item.text)}</div>
+      <div class="news-result"><b>${item.analysis ? `Уровень ${item.analysis.severity}: ${esc(item.analysis.summary)}` : 'ИИ анализирует публикацию...'}</b>${item.analysis ? `<br>${esc(item.analysis.reason)} Служба: ${esc(item.analysis.service)}.` : ''}</div>
+      <div class="news-actions">
+        <a class="news-link" href="${esc(item.link)}" target="_blank" rel="noopener noreferrer">Открыть публикацию</a>
+        <button type="button" class="news-del" data-news-id="${esc(item.id)}" title="Удалить новость">Удалить</button>
+      </div>
+    </article>
+  `).join('');
+}
+
+const newsDetector = new window.TelegramIncidentDetector(window.TG_DETECTOR_CONFIG, async incident => {
+  const newsItem = { ...incident, analysis: null };
+  newsItems.unshift(newsItem);
+  newsItems = newsItems.slice(0, 50);
+  renderNews();
+  newsProcessedCount++;
+  $('#newsStatus').textContent = `Анализ: ${newsProcessedCount}`;
+
+  const time = new Date(incident.time);
+  const ticketTime = Number.isNaN(time.getTime()) ? new Date().toISOString().slice(0, 16) : time.toISOString().slice(0, 16);
+  const result = await analyzeWithAI(incident.district, ticketTime, incident.text);
+  newsItem.analysis = result;
+
+  if (!tickets.some(ticket => ticket.newsId === incident.id)) {
+    tickets.unshift({
+      id: `news_${incident.id}`,
+      newsId: incident.id,
+      area: incident.district,
+      time: ticketTime,
+      raw: incident.text,
+      severity: result.severity,
+      summary: result.summary,
+      reason: result.reason,
+      service: result.service
+    });
+    saveState();
+    render();
+  }
+
+  localStorage.setItem(NEWS_STORAGE_KEY, JSON.stringify(newsItems));
+  renderNews();
+});
+
+function saveNews() {
+  localStorage.setItem(NEWS_STORAGE_KEY, JSON.stringify(newsItems));
+}
+
+// Удаление одной новости
+$('#newsList').addEventListener('click', e => {
+  const btn = e.target.closest('.news-del');
+  if (!btn) return;
+  const id = btn.dataset.newsId;
+  newsItems = newsItems.filter(item => String(item.id) !== id);
+  saveNews();
+  renderNews();
+});
+
+// Удаление всех новостей
+$('#btnNewsClear').addEventListener('click', () => {
+  if (!newsItems.length) return;
+  if (!confirm('Удалить все новости из списка?')) return;
+  newsItems = [];
+  saveNews();
+  renderNews();
+  $('#newsStatus').textContent = 'Список очищен';
+});
+
+newsPeriodSelect.addEventListener('change', () => {
+  localStorage.setItem(NEWS_PERIOD_KEY, newsPeriodSelect.value);
+  renderNews();
+});
+
+$('#btnNewsCheck').addEventListener('click', async () => {
+  const button = $('#btnNewsCheck');
+  const status = $('#newsStatus');
+  button.disabled = true;
+  button.textContent = 'Проверяю...';
+  newsProcessedCount = 0;
+  status.textContent = 'Проверка...';
+  const limitInput = $('#news-limit');
+  const requestedLimit = Number(limitInput.value);
+  const limit = Number.isFinite(requestedLimit)
+    ? Math.max(1, Math.min(50, Math.floor(requestedLimit)))
+    : 5;
+  limitInput.value = String(limit);
+  try {
+    const result = await newsDetector.checkAll(newsPeriodSelect.value, limit);
+    status.textContent = result.successfulChannels
+      ? `Новых: ${result.addedCount} из ${result.limit}`
+      : 'Нет связи';
+  } catch (error) {
+    console.error('[TG-Detector] Ошибка проверки:', error);
+    status.textContent = 'Ошибка';
+  } finally {
+    button.disabled = false;
+    button.textContent = 'Проверить';
+  }
+});
+
+/* Обработка формы */
+$('#form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const area = $('#area').value;
+  const time = $('#time').value;
+  const desc = $('#desc').value.trim();
+  if (!desc) return;
+
+  const btn = $('#submitBtn');
+  btn.disabled = true;
+  btn.textContent = 'Анализ...';
+
+  const result = await analyzeWithAI(area, time, desc);
+  const item = {
+    id: 't_' + Date.now(),
+    area,
+    time,
+    raw: desc,
+    severity: result.severity,
+    summary: result.summary,
+    reason: result.reason,
+    service: result.service,
+    _justAdded: true
+  };
+  tickets.unshift(item);
+  saveState();
+  render();
+
+  $('#desc').value = '';
+  btn.disabled = false;
+  btn.textContent = 'Добавить обращение';
+
+  const labels = {0:'0. Мелочь', 1:'1. Лёгкая', 2:'2. Средняя', 3:'3. Тяжёлая', 4:'4. Большая проблема'};
+  if (result._via === 'fallback_err') {
+    toast(`API недоступен — сработал резервный ИИ: ${labels[result.severity]}`);
+  } else {
+    toast(`Распределено в категорию: ${labels[result.severity]}`);
+  }
+});
+
+/* Быстрые примеры */
+$('#samples').addEventListener('click', e => {
+  const b = e.target.closest('[data-s]');
+  if (!b) return;
+  $('#desc').value = b.dataset.s;
+  setNow();
+  $('#desc').focus();
+});
+
+/* Удаление карточки */
+document.addEventListener('click', e => {
+  const del = e.target.closest('[data-del]');
+  if (!del) return;
+  tickets = tickets.filter(t => t.id !== del.dataset.del);
+  saveState();
+  render();
+  toast('Обращение удалено');
+});
+
+/* Общая сводка по всем обращениям */
+$('#btnDigest').addEventListener('click', async () => {
+  const box = $('#digestBox');
+  const out = $('#digestText');
+  box.classList.add('on');
+  out.textContent = 'Формирую оперативную сводку по обращениям...';
+
+  const c4 = tickets.filter(t => t.severity === 4);
+  const c3 = tickets.filter(t => t.severity === 3);
+  const c0 = tickets.filter(t => t.severity === 0);
+  const areaCounts = {};
+  tickets.forEach(t => { areaCounts[t.area] = (areaCounts[t.area] || 0) + 1; });
+  const topArea = Object.entries(areaCounts).sort((a,b) => b[1] - a[1])[0];
+
+  const hasKey = cfg.provider !== 'demo' && cfg.apiKey.trim().length > 8;
+  if (hasKey && cfg.provider === 'gemini') {
+    try {
+      const briefList = tickets.slice(0, 20).map(t => `[Уровень ${t.severity}] ${t.area} (${formatTime(t.time)}): ${t.summary}`).join('\n');
+      const prompt = `Сделай короткую оперативную сводку (4-5 строк) для диспетчера акимата Кызылорды на основе списка обращений: выдели самые критичные аварии (уровень 4 и 3), самые проблемные районы и дай 1 рекомендацию по приоритету выезда.\n\n${briefList}`;
+      const model = cfg.model.trim() || 'gemini-2.5-flash';
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(cfg.apiKey.trim())}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+      });
+      if (res.ok) {
+        const d = await res.json();
+        const txt = d?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (txt) { out.textContent = txt.trim(); return; }
+      }
+    } catch (e) {}
+  }
+
+  out.textContent =
+    `• Больших проблем (уровень 4): ${c4.length} — ${c4.map(x => `${x.area} (${x.summary})`).join('; ') || 'нет'}.\n` +
+    `• Тяжёлых инцидентов (уровень 3): ${c3.length} — ${c3.map(x => `${x.area} (${x.summary})`).join('; ') || 'нет'}.\n` +
+    `• Наибольшая концентрация жалоб: ${topArea ? `${topArea[0]} (${topArea[1]} обращ.)` : 'нет данных'}.\n` +
+    `• Мелочей / личных вопросов (уровень 0): ${c0.length} — не требуют выезда бригад.\n` +
+    `• Рекомендация: направить аварийные бригады в первую очередь на объекты уровней 4 и 3.`;
+});
+$('#closeDigest').onclick = () => $('#digestBox').classList.remove('on');
+
+/* Поиск и сброс */
+$('#search').addEventListener('input', render);
+$('#btnResetDemo').onclick = () => {
+  tickets = structuredClone(DEFAULT_TICKETS);
+  saveState();
+  render();
+  toast('Демо-обращения восстановлены');
+};
+
+/* Настройки BYOK */
+const dlg = $('#apiDlg');
+function syncDlgFields() {
+  const p = $('#provider').value;
+  $('#modelWrap').style.display = p === 'demo' ? 'none' : '';
+  $('#keyWrap').style.display = p === 'demo' ? 'none' : '';
+  if (p === 'gemini' && !$('#model').value) $('#model').value = 'gemini-2.5-flash';
+  if (p === 'groq' && $('#model').value.startsWith('gemini')) $('#model').value = 'llama-3.3-70b-versatile';
+}
+$('#provider').addEventListener('change', syncDlgFields);
+$('#btnApi').onclick = () => {
+  $('#provider').value = cfg.provider;
+  $('#model').value = cfg.model;
+  $('#apiKey').value = cfg.apiKey;
+  syncDlgFields();
+  dlg.showModal();
+};
+$('#dlgClose').onclick = () => dlg.close();
+$('#dlgClearKey').onclick = () => { $('#apiKey').value = ''; toast('Ключ очищен'); };
+$('#dlgSave').onclick = () => {
+  cfg = {
+    provider: $('#provider').value,
+    model: $('#model').value.trim() || 'gemini-2.5-flash',
+    apiKey: $('#apiKey').value.trim()
+  };
+  kvSet(CFG_KEY, cfg);
+  updateModeBadge();
+  dlg.close();
+  toast('Настройки ИИ сохранены');
+};
+
+/* Тема */
+$('#btnTheme').onclick = () => {
+  const dark = document.documentElement.dataset.theme === 'dark';
+  document.documentElement.dataset.theme = dark ? 'light' : 'dark';
+};
+
+/* ===== Чат с ИИ (только ответы, карточки и колонки не меняет) ===== */
+const chatDlg = $('#chatDlg');
+let chatHistory = [];
+
+function ticketsContext() {
+  const sevName = {0:'Мелочь',1:'Лёгкая',2:'Средняя',3:'Тяжёлая',4:'Большая проблема'};
+  if (!tickets.length) return 'Список обращений пуст.';
+  return tickets.slice(0, 40).map(t => `[Уровень ${t.severity} — ${sevName[t.severity]}] ${t.area} (${formatTime(t.time)}): ${t.summary}. Служба: ${t.service}`).join('\n');
+}
+
+function chatSystemPrompt() {
+  return `Ты ИИ-помощник диспетчерской службы 109 Smart City Кызылорда. Отвечай по-русски, дружелюбно и по делу, коротко. Ты можешь отвечать на любые вопросы жителей и диспетчера, а также анализировать текущие обращения. ВАЖНО: ты только отвечаешь в чате — ты не создаёшь, не изменяешь, не переносишь и не удаляешь обращения и колонки. Если человека просят зарегистрировать жалобу, подскажи отправить её через форму «Новое обращение жителя». Уровни: 0 — мелочь/личное, 1 — лёгкая, 2 — средняя, 3 — тяжёлая, 4 — большая проблема.\n\nТекущие обращения:\n${ticketsContext()}`;
+}
+
+function addMsg(role, text) {
+  const el = document.createElement('div');
+  el.className = 'msg ' + role;
+  el.textContent = text;
+  $('#chatLog').appendChild(el);
+  $('#chatLog').scrollTop = $('#chatLog').scrollHeight;
+  return el;
+}
+
+function resetChatLog() {
+  chatHistory = [];
+  $('#chatLog').innerHTML = '';
+  addMsg('sys', 'Чат не меняет обращения.');
+}
+
+async function chatLLM(history) {
+  const hasKey = cfg.provider !== 'demo' && cfg.apiKey.trim().length > 8;
+  if (!hasKey) return null;
+  if (cfg.provider === 'gemini') {
+    const model = cfg.model.trim() || 'gemini-2.5-flash';
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(cfg.apiKey.trim())}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: chatSystemPrompt() }] },
+        contents: history.map(m => ({ role: m.role === 'user' ? 'user' : 'model', parts: [{ text: m.text }] })),
+        generationConfig: { temperature: 0.6 }
+      })
+    });
+    if (!res.ok) throw new Error('Gemini ' + res.status);
+    const d = await res.json();
+    return d?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || '';
+  }
+  const isGroq = cfg.provider === 'groq';
+  const endpoint = isGroq ? 'https://api.groq.com/openai/v1/chat/completions' : 'https://openrouter.ai/api/v1/chat/completions';
+  const model = cfg.model.trim() || (isGroq ? 'llama-3.3-70b-versatile' : 'google/gemini-3.8-flash-exp:free');
+  const res = await fetch(endpoint, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${cfg.apiKey.trim()}` },
+    body: JSON.stringify({
+      model,
+      temperature: 0.6,
+      messages: [{ role: 'system', content: chatSystemPrompt() }, ...history.map(m => ({ role: m.role === 'user' ? 'user' : 'assistant', content: m.text }))]
+    })
+  });
+  if (!res.ok) throw new Error('API ' + res.status);
+  const d = await res.json();
+  return d?.choices?.[0]?.message?.content || '';
+}
+
+/* Простой локальный ответ, если нет ключа */
+function chatFallback(q) {
+  const s = q.toLowerCase();
+  const names = {0:'Мелочь',1:'Лёгкая',2:'Средняя',3:'Тяжёлая',4:'Большая проблема'};
+  const by = k => tickets.filter(t => t.severity === k);
+  if (/(критич|срочн|главн|опасн|самое важн)/.test(s)) {
+    const top = [...by(4), ...by(3)];
+    return top.length ? 'Сейчас самое срочное:\n' + top.map(t => `• [${names[t.severity]}] ${t.area}: ${t.summary} → ${t.service}`).join('\n') : 'Критичных обращений (уровни 3–4) сейчас нет.';
+  }
+  if (/(район|мкр|где больше|проблемн)/.test(s)) {
+    const c = {}; tickets.forEach(t => c[t.area] = (c[t.area] || 0) + 1);
+    const top = Object.entries(c).sort((a, b) => b[1] - a[1]).slice(0, 3);
+    return top.length ? 'Больше всего обращений:\n' + top.map(([a, n]) => `• ${a}: ${n}`).join('\n') : 'Данных по районам пока нет.';
+  }
+  if (/(служб|бригад|загруж)/.test(s)) {
+    const c = {}; tickets.forEach(t => c[t.service] = (c[t.service] || 0) + 1);
+    const top = Object.entries(c).sort((a, b) => b[1] - a[1]).slice(0, 4);
+    return top.length ? 'Нагрузка по службам:\n' + top.map(([a, n]) => `• ${a}: ${n}`).join('\n') : 'Данных по службам пока нет.';
+  }
+  if (/(сколько|всего|статистик)/.test(s)) {
+    return `Всего обращений: ${tickets.length}.\n` + [0,1,2,3,4].map(k => `• ${names[k]}: ${by(k).length}`).join('\n');
+  }
+  return 'Сейчас работает встроенный режим без ключа — я отвечаю только на простые вопросы по обращениям (критичное, районы, службы, статистика). Для полноценного диалога подключите ИИ через «⚙ Настройка ИИ (BYOK)».';
+}
+
+async function sendChat(text) {
+  text = text.trim();
+  if (!text) return;
+  addMsg('user', text);
+  chatHistory.push({ role: 'user', text });
+  const wait = addMsg('ai', 'ИИ думает...');
+  $('#chatSend').disabled = true;
+  let answer;
+  try {
+    answer = await chatLLM(chatHistory);
+    if (answer === null) answer = chatFallback(text);
+  } catch (e) {
+    console.warn('chat error', e);
+    answer = 'Не удалось связаться с ИИ (' + e.message + '). Резервный ответ:\n\n' + chatFallback(text);
+  }
+  answer = (answer || '').trim() || 'Пустой ответ от модели, попробуйте переформулировать.';
+  wait.textContent = answer;
+  chatHistory.push({ role: 'ai', text: answer });
+  $('#chatLog').scrollTop = $('#chatLog').scrollHeight;
+  $('#chatSend').disabled = false;
+  $('#chatInput').focus();
+}
+
+$('#btnChat').onclick = () => { if (!$('#chatLog').children.length) resetChatLog(); chatDlg.showModal(); $('#chatInput').focus(); };
+$('#chatClose').onclick = () => chatDlg.close();
+$('#chatClear').onclick = resetChatLog;
+$('#chatForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const v = $('#chatInput').value;
+  $('#chatInput').value = '';
+  sendChat(v);
+});
+$('#chatInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('#chatForm').requestSubmit(); }
+});
+$('#chatChips').addEventListener('click', e => {
+  const b = e.target.closest('[data-q]');
+  if (b) sendChat(b.dataset.q);
+});
+
+(async function boot() {
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+  const t = await kvGet(STORAGE_KEY);
+  const c = await kvGet(CFG_KEY);
+  if (Array.isArray(t)) tickets = t; else await kvSet(STORAGE_KEY, tickets);
+  if (c && typeof c === 'object') cfg = { ...DEFAULT_CFG, ...c };
+  try {
+    const savedNews = JSON.parse(localStorage.getItem(NEWS_STORAGE_KEY) || '[]');
+    if (Array.isArray(savedNews)) newsItems = savedNews;
+  } catch {}
+  setNow();
+  updateModeBadge();
+  render();
+  renderNews();
+})();
+</script>
+</body>
+</html>

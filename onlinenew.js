@@ -160,8 +160,8 @@ isRelevant(text, feed = {}) {
   // Пробует несколько независимых прокси, прежде чем переключиться на rss2json.
   async fetchRawXmlItems(feedUrl) {
 const proxies = [
-  u => 'https://allorigins.win' + encodeURIComponent(u),
-  u => 'https://codetabs.com' + encodeURIComponent(u)
+  u => 'https://api.allorigins.win/raw?url=' + encodeURIComponent(u),
+  u => 'https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(u)
 ];
 
 

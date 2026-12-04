@@ -698,7 +698,13 @@ function renderNews() {
   const list = $('#newsList');
   const visibleNews = newsItems.filter(item => newsDetector.isWithinPeriod(item.time, newsPeriodSelect.value));
   if (!visibleNews.length) {
-    list.innerHTML = '<div class="empty">Нет новостей</div>';
+    const emptyMessages = {
+      today: 'Нет новостей за сегодня',
+      week: 'Нет новостей за неделю',
+      month: 'Нет новостей за месяц',
+      year: 'Нет новостей за год'
+    };
+    list.innerHTML = `<div class="empty">${emptyMessages[newsPeriodSelect.value] || 'Нет новостей'}</div>`;
     return;
   }
   list.innerHTML = visibleNews.map(item => `

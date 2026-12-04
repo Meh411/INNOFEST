@@ -115,12 +115,22 @@ class TelegramIncidentDetector {
     return 'г. Кызылорда (район не указан)';
   }
 
-  isRelevant(text, feed = {}) {
-    return !this.config.excludedRegionPattern.test(text)
-      && !this.config.excludedTopicPattern.test(text)
-      && this.config.cityPattern.test(text)
-      && this.config.incidentPattern.test(text);
+isRelevant(text, feed = {}) {
+  // 1. Отсекаем только явный спорт и концерты
+  if (this.config.excludedTopicPattern.test(text)) {
+    return false;
   }
+
+  // 2. Если лента уже региональная (Кызылординские вести, Сыр бойы, Агрегатор),
+  // не требуем обязательного повторения слова "Кызылорда" в заголовке
+  if (feed.isLocalRegion) {
+    return this.config.incidentPattern.test(text) || this.config.cityPattern.test(text);
+  }
+
+  // 3. Для республиканских СМИ (Tengrinews, Nur.kz и т.д.) оставляем проверку на город
+  return this.config.cityPattern.test(text) && this.config.incidentPattern.test(text);
+}
+
 
   isWithinPeriod(timestamp, period, now = new Date()) {
     const publishedAt = new Date(timestamp);
@@ -149,11 +159,12 @@ class TelegramIncidentDetector {
 
   // Пробует несколько независимых прокси, прежде чем переключиться на rss2json.
   async fetchRawXmlItems(feedUrl) {
-    const proxies = [
-      u => 'https://workers.dev' + encodeURIComponent(u),
-      u => 'https://allorigins.win' + encodeURIComponent(u),
-      u => 'https://codetabs.com' + encodeURIComponent(u)
-    ];
+const proxies = [
+  u => 'https://allorigins.win' + encodeURIComponent(u),
+  u => 'https://codetabs.com' + encodeURIComponent(u)
+];
+
+
 
 
 
